@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="council" content="__TOKEN__"><title>围桌 · 个人智囊团</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head><body>
+<header><strong><i aria-hidden="true"></i>围桌　<span>个人智囊团</span></strong><small id="modeLabel">离线演练 · 预设样例 · 零费用</small><button id="history">历史</button><button id="new">新议题</button></header>
+<main><section><div class="bar"><b id="topic">准备讨论</b><button id="pause">暂停</button><button id="end">结束</button></div>
+<div id="state" role="status"></div><div id="notice" role="status" hidden></div><div id="messages"></div>
+<div id="compose">
+<div id="ideaTools"><label class="opt"><input type="checkbox" id="storm" role="switch">头脑风暴</label><small id="ideaHint"></small></div>
+<div id="roundBar" hidden><span>等你决定，等待不计时</span><label>再讨论 <input id="roundCount" type="number" min="1" max="10" value="1"> 轮</label><button id="next" class="go">开始下一轮</button></div><textarea id="text" rows="2" maxlength="4000" placeholder="补充条件或追问，发送后请一位成员回答…"></textarea>
+<div class="bar"><select id="name" aria-label="指定成员"><option value="">自动选人</option></select><button id="turn">换个问题</button><button id="send" class="go">插话</button></div></div></section>
+<aside><div class="bar"><b>会议秘书</b><button id="export">导出报告</button></div><div id="stats"></div><small id="diagnostic" hidden></small><details id="usage" hidden><summary>查看资料和花费</summary><div id="ledger"></div></details>
+<nav aria-label="选择你想了解的内容"><button data-depth="10 秒">看重点</button><button data-depth="1 分钟">听理由</button><button data-depth="5 分钟">查原话</button></nav>
+<small id="guide"></small>
+<div id="report"></div><small id="path"></small></aside></main>
+<dialog id="setup"><div class="bar"><h2>今天想判断什么？</h2><button id="cancel" aria-label="关闭">✕</button></div><label>讨论方式<select id="mode"><option value="demo">离线演练 · 免费</option><option value="deepseek">DeepSeek · 可选三个档位</option><option value="mixed">Gemini 3.8 Flash ＋ DeepSeek Flash</option></select></label><p id="demoNote">收藏夹案例使用预写观点，其他议题仅演示通用提问。不会连接模型，也不会将你的输入发给第三方。</p>
+<div id="liveOptions" hidden>
+<div id="tierBox"><label>费用档位<select id="tier" style="width:100%">
+<option value="economy">节省 · 只用 Flash</option>
+<option value="balanced" selected>均衡 · Flash 主力，Pro 评审</option>
+<option value="deep">深度 · 两位独立判断后交叉讨论</option></select></label>
+<small id="tierHint"></small></div><p>正式讨论会发送问题、材料、公开发言和后续插话。只使用服务器已配置的密钥。检索默认关闭。</p>
+<label id="fallbackOption" class="opt" hidden><input type="checkbox" id="fallback">Gemini 没答上来时，允许 DeepSeek Pro 接替它（多用一次）</label>
+<label class="opt"><input type="checkbox" id="audit">让 Flash 检查大家的说法有没有资料支持（每轮独立判断后多用一次）</label>
+<label>本场预算上限（人民币元）<input id="money" type="number" min="0.01" max="1" step="0.01" value="0.50"></label>
+<label>公开检索词（选填）<input id="query" maxlength="240" placeholder="留空不检索，可加 site:docs.github.com"></label><p>填写后仅在首轮前用 DeepSeek 搜索一次，预留 0.005 元。仅检索词发给搜索服务，筛选后的节选与来源将共享给参与模型。</p><label>可选材料（每行一条，相同来源链接保留首条）<textarea maxlength="4000" rows="2" id="sources" placeholder="粘贴可公开的摘要与链接，链接不会被自动访问"></textarea></label></div>
+<label class="opt"><input id="initialStorm" type="checkbox" role="switch">头脑风暴</label><small>首轮之后，轮流改造别人的点子、找漏洞、组合新方案。会中也能开关，不额外加轮。</small>
+<label>谁来决定何时继续？<select id="pace"><option value="manual">我来决定 · 首轮结束后等我</option><option value="auto">自动讨论 · 完成一组后等我</option></select></label>
+<small>首轮后每轮请一位回答。你随时可以插话或点名。</small>
+<label>原始问题<textarea id="question" maxlength="4000" rows="2">跨平台收藏夹值得做吗？</textarea></label>
+<p id="clarify"></p><label>想让大家重点讨论什么？（选填）<textarea id="focus" maxlength="4000" rows="2" placeholder="留空按原问讨论"></textarea></label>
+<div class="bar"><label>最多问 AI 几次<input id="limit" type="number" min="3" max="36" value="18"></label><label>总时限（秒）<input id="seconds" type="number" min="10" max="900" value="180"></label></div>
+<p>每位 AI 回答一次算一次，搜索和检查资料也算。暂停时仍会计时，已经发出的问题可能产生费用。讨论进度会以明文保存在本机。</p>
+<div class="bar"><small>先独立判断，再公开讨论</small><button id="start" class="go">开始离线演练</button></div></dialog>
+<dialog id="sourceDialog" aria-labelledby="speakerTitle">
+<div class="bar"><b id="speakerTitle"></b><button id="closeSource" aria-label="关闭原话">关闭</button></div>
+<div id="sourceFields"></div>
+<button id="locate" class="go">回到这条发言</button></dialog>
+<dialog id="ending"><h2>结束并保存公开报告</h2><p>未公开的判断不会写入报告。未决定可留空。</p><textarea id="choice" rows="3" maxlength="4000" placeholder="记录你的决定（可选）"></textarea><div class="bar"><button id="back">返回</button><button class="go" id="confirm">结束并归档</button></div></dialog>
+<dialog id="archive"><div class="bar"><b>本机会议记录</b><button id="closeHistory">关闭</button></div><input id="filter" placeholder="按议题搜索最近 100 场"><div id="archives"></div><button id="followup" class="go" hidden>带上这场的重点，接着讨论</button><pre id="record"></pre></dialog><div id="toast" hidden role="status"></div></body></html>

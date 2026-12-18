@@ -1,0 +1,24 @@
+name: 离线检查
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.12']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -B -X utf8 -m unittest discover -v
+      - run: node --check app.js
+      - run: node test_ui.js
+      - run: python -B -X utf8 package_release.py
+      - run: python -B -X utf8 benchmark.py
