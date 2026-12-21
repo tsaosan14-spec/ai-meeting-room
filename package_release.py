@@ -6,12 +6,12 @@ import re
 import zipfile
 
 ROOT=Path(__file__).resolve().parent
-FILES=(".gitignore",".github/workflows/checks.yml","app.css","app.js","benchmark.py",
+FILES=(".gitignore",".github/workflows/checks.yml","weizhuo.svg","app.css","app.js","benchmark.py",
        "CONTRIBUTING.md","engine.py","index.html","launch.py","members.py","README.md",
        "SECURITY.md","server.py","test_budget.py","test_council.py","package_release.py",
        "启动智囊团.cmd","providers.py","test_live.py","research.py","test_research.py",
        "test_ui.js","EXAMPLE.md","LICENSE","CHANGELOG.md","review.py","test_review.py",
-       ".gitattributes","model_client.py","tiers.py","scheduler.py","brainstorm.py","secretary.py","storage.py","test_release.py","test_state.py")
+       ".gitattributes","model_client.py","tiers.py","scheduler.py","brainstorm.py","secretary.py","storage.py","test_release.py","test_state.py","adapters.py","test_adapters.py","test_anti_anchor.py","member_directory.py","test_directory.py","acp_client.py","test_acp.py","antigravity_client.py","test_antigravity.py","test_trio.py","codex_client.py","test_codex.py")
 
 
 def check(path):

@@ -2,14 +2,43 @@
 
 STAGES = ("换个角度", "挑战假设", "组合新方案")
 TASKS = {
-    "换个角度": "从指定发言里挑一个限制，反过来利用它，提出机制不同的办法。",
-    "挑战假设": "针对指定办法举一个会失败的具体场景，提出能绕开这个问题的改法。不要只批评。",
-    "组合新方案": "从两条发言各取一个可用部分，解决两者冲突，做出第三种具体方案，给出可测的成功或放弃标准。",
+    "换个角度": "若前文已钻进细枝末节，先拉回原问；从现实限制出发提出机制完全不同的落地办法。",
+    "挑战假设": "针对指定办法举出最容易在现实中翻车的场景，提出绕开这个问题的真实改法。不要只批评。",
+    "组合新方案": "吸收前文合理部分和批评，解决冲突，做出现实中一个人就能起步的具体方案，并说清什么时候该止损放弃。",
 }
+VETO_MARKERS = (
+    "傻逼", "太傻", "太蠢", "弱智", "离谱", "扯淡", "没用", "跑偏",
+    "别搞", "别做", "不要做", "不要再", "别再", "别找", "不要找",
+    "换方向", "换思路", "重来", "停下", "打住", "否决", "不对",
+    "不是这个", "不用调研", "别调研", "不做调研",
+)
 
 
-def brief(room, speaker):
-    points = [m for m in room.log if m["version"] == room.version and m["kind"] == "观点"]
+def is_veto(text):
+    """判断主持人插话是否属于明确纠偏或否决旧路线。"""
+    clean = (text or "").strip()
+    return any(marker in clean for marker in VETO_MARKERS)
+
+
+def last_veto_id(room):
+    """返回当前版本中最近一条主持人的纠偏/否决消息编号，没有则返回 0。"""
+    for m in reversed(room.log):
+        if m["version"] != room.version or m["kind"] not in ("插话", "点名"):
+            continue
+        if is_veto(m.get("text", "")):
+            return m["id"]
+    return 0
+
+
+def brief(room, speaker, note=""):
+    # 主持人当轮直接纠偏或否决旧方向时，打断旧的 parents 接龙，让模型先服从主持人并拉回原问。
+    if note and is_veto(note):
+        return None
+    cutoff = last_veto_id(room)
+    points = [
+        m for m in room.log
+        if m["version"] == room.version and m["kind"] == "观点" and m["id"] > cutoff
+    ]
     if not points:
         return None
     stage = STAGES[room.idea_step % len(STAGES)]
@@ -30,10 +59,10 @@ def brief(room, speaker):
 
 
 def instruction(plan):
-    return ("正在头脑风暴。优先回应主持人的补充，遵守已提出的限制。"
+    return ("正在头脑风暴。必须以主持人的硬约束与补充为最高优先级；主持人否决的路线立刻放弃，不得在其上继续修补。"
             + TASKS[plan["stage"]]
-            + "围绕 storm.ideas 回答。text 写新做法，basis 具体说借用了谁的哪一点、改动了什么。"
-              "action 写最小实验和可观察的判断标准。新点子只能算假设，不能虚构证据。"
+            + "可参考 storm.ideas，但若发现方向跑偏必须直接拉回原问重起炉灶。text 写落地做法，basis 说明现实原因与改动点。"
+              "action 写今天一个人就能动手的真实一步，禁止编造找陌生人填问卷、猜卡片或拍视频等脱离实际的调研。新点子只能算假设，不能虚构证据。"
               '只有附和或重复时只输出 {"gain":0}。')
 
 

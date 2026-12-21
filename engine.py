@@ -3,6 +3,7 @@ import asyncio
 import time
 import uuid
 from providers import Rejected
+import adapters
 import brainstorm
 import scheduler
 import tiers
@@ -12,7 +13,7 @@ from copy import deepcopy
 
 
 class Council:
-    def __init__(self, members, folder=None, wait=1.8, timeout=16, meter=None, evidence=None):
+    def __init__(self, members, folder=None, wait=1.8, timeout=None, meter=None, evidence=None):
         self.pace = "legacy"
         self.rounds = 0
         self.last_speaker = ""
@@ -28,7 +29,13 @@ class Council:
         self.unavailable=set()
         self.researching=False
         self.mode="正式讨论" if meter else "离线演练"
+        # 正式讨论默认对模型匿名展示他人身份，避免权威锚定；用户侧仍保留真实姓名与原话编号。
+        self.anonymous_review = bool(meter)
+        if isinstance(members, (list, tuple)):
+            members = {m.spec.name: m for m in members}
         self.members = members
+        self._adapters = {}
+        self._sessions = {}
         self.folder, self.wait, self.timeout = folder, wait, timeout
         self.log, self.pending, self.ready = [], [], []
         self.task = None
@@ -48,19 +55,73 @@ class Council:
 
     @property
     def short_cycle(self):
-        return self.tier in ("economy","balanced")
+        return self.tier == "economy"
+
+    @property
+    def auto_followups(self):
+        """分档自动讨论的默认后续发言次数：节省 1+2=3、均衡 2+1=3、深度 2+3=5。"""
+        return {"economy": 2, "balanced": 1, "deep": 3}.get(self.tier, 3)
 
     @property
     def active(self):
         return self.phase in ("独立判断","自由讨论","证据复核","等你继续")
 
+    def adapter_for(self, name):
+        """返回指定成员的统一接入适配器，自动兼容旧版函数、Meter 模型与新适配器。"""
+        target = self.members.get(name)
+        if isinstance(target, adapters.MemberAdapter):
+            self._adapters[name] = target
+            return target
+        cached = self._adapters.get(name)
+        if cached is not None:
+            if self.meter is not None and isinstance(cached, adapters.MeterMemberAdapter) and cached._meter is self.meter:
+                return cached
+            if self.meter is None and isinstance(cached, adapters.LocalMemberAdapter) and cached._fn is target:
+                return cached
+        adapter = adapters.adapt_member(name, target, self.meter)
+        self._adapters[name] = adapter
+        return adapter
+
+    def session_for(self, name):
+        """按 (会议 sid, 成员名) 获取独立会话，确保不同会议和不同成员绝不串上下文。"""
+        meeting_id = self.sid or "init"
+        key = (meeting_id, name)
+        session = self._sessions.get(key)
+        if session is None or session.closed:
+            session = self.adapter_for(name).open_session(meeting_id)
+            self._sessions[key] = session
+        return session
+
+    def close_sessions(self):
+        """结束会议或切换新场次时关闭并清理当前已打开的成员会话。"""
+        sessions = list(self._sessions.items())
+        self._sessions.clear()
+        for (_, name), session in sessions:
+            if session.closed:
+                continue
+            adapter = self._adapters.get(name)
+            if adapter is None:
+                session.closed = True
+                continue
+            try:
+                loop = asyncio.get_running_loop()
+                loop.create_task(adapter.close_session(session))
+            except RuntimeError:
+                session.closed = True
+                session.active_turns.clear()
+                session.emit("closed")
+
+    def member_specs(self):
+        """返回所有成员的公开能力、计价与权限声明（不含密钥）。"""
+        return [self.adapter_for(n).spec.public_info() for n in self.members]
+
     def add(self, name, kind, text, **fields):
         if kind=="观点" and self.meter:
             refs=fields.get("refs",[])
-            tag="引用 "+", ".join(refs)+" · 待核实" if refs else "模型推断 · 未核实"
             quotes=fields.get("quotes",{})
             fields["reason_simple"]=fields["basis"]
-            fields["basis"]="【"+tag+"】"+fields["basis"]
+            if refs:
+                fields["basis"]="【引用 "+", ".join(refs)+" · 待核实】"+fields["basis"]
             for ref,quote in quotes.items():
                 fields["basis"]+=f"\n{ref} 原文匹配 · “{quote}”"
         self.log.append(dict(id=len(self.log)+1, name=name, kind=kind, text=text,
@@ -89,15 +150,22 @@ class Council:
         except (OSError, ValueError, TypeError):
             self.warning = "进度保存失败，请先导出报告。"
 
+    def set_timer(self, seconds):
+        # None 表示不限时。旧记录的 0 表示已到期，不能混用。
+        self.deadline = None if seconds is None else time.monotonic() + seconds
+
     def remaining(self):
         if self.recovering or self.phase == "等你继续":
             return self.remaining_seconds
-        return max(0, int(self.deadline - time.monotonic()))
+        return None if self.deadline is None else max(0, int(self.deadline - time.monotonic()))
 
     def restore(self, data):
         for field in ("sid","version","revision","question","topic","log","calls",
                       "limit","pending","evidence"):
             setattr(self, field, data[field])
+        for entry in self.log:
+            if entry.get("kind") == "观点" and "basis" in entry:
+                entry["basis"] = entry["basis"].removeprefix("【模型推断 · 未核实】")
         self.phase = "独立判断" if data["phase"] == "独立判断" else "自由讨论"
         self.followups = data.get("followups",0)
         self.storm = data.get("storm") is True
@@ -121,11 +189,11 @@ class Council:
         if not self.recovering:
             raise Rejected("当前没有待恢复的讨论")
         required = len(self.opening) if self.phase == "独立判断" else 1
-        if self.calls + required > self.limit or self.remaining_seconds < 1:
+        if self.calls + required > self.limit or (self.remaining_seconds is not None and self.remaining_seconds < 1):
             raise Rejected("剩余时间或次数不够，请结束并保存本场。")
         if self.meter:
             self.meter.keys = keys
-        self.deadline = time.monotonic() + self.remaining_seconds
+        self.set_timer(self.remaining_seconds)
         self.recovering = False
         self.revision += 1
         self.gate.set()
@@ -136,7 +204,7 @@ class Council:
 
     def wait_for_host(self, message):
         self.remaining_seconds = self.remaining()
-        if not self.remaining_seconds:
+        if self.remaining_seconds == 0:
             return self.finish("达到时间上限")
         self.phase = "等你继续"
         self.reason = message
@@ -150,7 +218,7 @@ class Council:
             raise Rejected("请在本轮结束后再开启下一轮")
         if type(count) is not int or not 1 <= count <= min(10, self.limit-self.calls):
             raise Rejected("请选择 1 到 10 轮，且不能超过剩余调用次数")
-        self.deadline = time.monotonic() + self.remaining_seconds
+        self.set_timer(self.remaining_seconds)
         self.phase, self.reason = "自由讨论", ""
         self.rounds = count
         self.task = asyncio.create_task(scheduler.run(self, self.sid, self.version))
@@ -167,6 +235,7 @@ class Council:
     def finish(self, reason):
         if self.task and self.task is not asyncio.current_task():
             self.task.cancel()
+        self.close_sessions()
         self.recovering=False
         self.phase,self.reason,self.ready="已结束",reason,[]
         if self.meter:
@@ -188,6 +257,8 @@ class Council:
         self.checkpoint()
 
     def begin(self):
+        if self.meter:
+            self.meter.blind_reserve=self.meter.reserved
         self.followups = 0
         self.idea_step = 0
         self.rounds, self.last_speaker, self.reason = 0, "", ""
@@ -196,7 +267,7 @@ class Council:
         self.add("我","议题",self.topic)
         self.task=asyncio.create_task(scheduler.run(self,self.sid,self.version))
 
-    def command(self,op,text="",name="",topic="",limit=18,seconds=180,**kw):
+    def command(self,op,text="",name="",topic="",limit=18,seconds=None,**kw):
         if op=="state":
             return self.state()
         if (kw.get("sid",""),kw.get("version",0))!=(self.sid,self.version):
@@ -211,17 +282,18 @@ class Council:
         if op=="start":
             if self.active:
                 raise ValueError("请先结束当前讨论")
-            if not len(self.members)<=limit<=36 or not 10<=seconds<=900:
+            if not len(self.members)<=limit<=36 or (seconds is not None and (type(seconds) is not int or not 10<=seconds<=900)):
                 raise ValueError("请核对调用次数和时间上限")
             self.storm = kw.get("storm") is True
             self.pace = kw.get("pace", "legacy")
             if self.pace not in ("manual","auto","legacy"):
                 raise Rejected("请选择讨论节奏")
             self.sid=uuid.uuid4().hex
+            self.close_sessions()
             self.log,self.pending=[],[]
             self.unavailable.clear()
             self.version,self.calls,self.limit=1,0,limit
-            self.deadline=time.monotonic()+seconds
+            self.set_timer(seconds)
             self.reason=self.saved=""
             self.gate.set()
             self.question,self.topic=text,topic.strip()[:4000] or text
@@ -267,7 +339,7 @@ class Council:
                 if self.meter.reserved+sum(x[2] for x in self.meter.plan(self.opening,ctx))>self.meter.cap:
                     raise Rejected("预算不足以开展复评，当前议题保持不变")
             if self.phase == "等你继续":
-                self.deadline = time.monotonic() + self.remaining_seconds
+                self.set_timer(self.remaining_seconds)
             if self.task:
                 self.task.cancel()
             for n,t in self.pending:

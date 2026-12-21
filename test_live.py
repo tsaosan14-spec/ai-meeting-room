@@ -53,6 +53,31 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("不足",room.reason)
         self.assertIn("503",room.markdown())
 
+    async def test_reuse_only_confirmed_usage(self):
+        from providers import Exhausted
+        ctx=dict(original="题",topic="题",note="",independent=True,materials=[],public=[])
+        meter=Meter((P,D),500000,{P:"p",D:"d"},answer)
+        jobs=meter.reserve((P,D),ctx)
+        total=meter.reserved
+        meter.cap=total
+        with self.assertRaises(Exhausted):
+            meter.reserve((D,),ctx)
+        await meter.reply(P,ctx,jobs[P])
+        self.assertEqual(meter.public(True)["reserved"],total)
+        self.assertEqual(meter.reserved,jobs[P][1]["estimated"]+jobs[D][1]["reserved"])
+        meter.transport=lambda *args: ("异常",10,10,"完成")
+        before=meter.reserved
+        await meter.reply(D,ctx,jobs[D])
+        self.assertEqual(meter.reserved,before)
+        job=meter.reserve((D,),ctx)[D]
+        self.assertEqual(meter.public(True)["reserved"],meter.reserved)
+        before=meter.reserved
+        meter.transport=lambda *args: (answer(*args)[0],0,0,"完成")
+        await meter.reply(D,ctx,job)
+        self.assertEqual(meter.reserved,before)
+        self.assertEqual(meter.reserved,sum(r["reserved"] for r in meter.ledger))
+        self.assertLessEqual(meter.reserved,meter.cap)
+
     async def test_budget_whole_batch(self):
         room=self.start(cap=1)
         await room.task
@@ -92,13 +117,42 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
                     await server.dispatch(new)
             credentials.assert_not_called()
 
+    async def test_output_budget_matches_request(self):
+        from model_client import bound
+        ctx=dict(original="问题",topic="问题",note="",independent=True,materials=[],public=[])
+        sent=[]
+        def send(name,text,maximum,key):
+            sent.append((name,maximum))
+            return answer(name,text,maximum,key)
+        for tier,limit in (("economy",1200),("balanced",2000),("deep",3000),(None,3000)):
+            meter=Meter((P,D),900000,{D:"fake",P:"fake"},send)
+            meter.tier=tier
+            for model in meter.models:
+                job=meter.reserve([model],ctx)[model]
+                self.assertEqual(job[1]["reserved"],bound(model,job[0],limit))
+                await meter.reply(model,ctx,job)
+                self.assertEqual(sent[-1],(model,limit))
+
+    async def test_long_answer_without_inference_badge(self):
+        content="长回答"*680+"末尾"
+        def send(*args):
+            return json.dumps(dict(text=content,basis="说明",doubt="问题",action="步骤",gain=2)),5,10,"完成"
+        room=self.start(send)
+        await room.task
+        first=next(m for m in room.log if m["kind"]=="观点")
+        self.assertEqual(first["text"],content)
+        self.assertEqual(first["basis"],"说明")
+        self.assertNotIn("模型推断",room.markdown())
+
     async def test_dispatch(self):
         # 替换整个传输层，验证报价、正式启动、导出、去重及再次启动保护。
-        req=dict(op="quote",text="议题",mode="live",pair="mixed",fen=80,limit=3,pace="auto")
+        req=dict(op="quote",text="议题",mode="live",pair="deepseek",fen=80,limit=3,pace="auto")
         def create(models,cap,keys):
-            return Meter(models,cap,keys,answer)
+            def reply(model,text,maximum,key):
+                return json.dumps(dict(text=model, basis="依据", doubt="待查", action="下一步", gain=2)),50,50,"完成"
+            return Meter(models,cap,keys,reply)
         with patch.object(server,"room",Council({})),patch.object(server,"Meter",create),\
-             patch.object(server,"credentials",return_value={G:"fake",D:"fake"}):
+             patch.object(server,"credentials",return_value={P:"fake",D:"fake"}):
             quote=await server.dispatch(req)
             req.update(op="start",confirm=True,token=quote["token"],expires=quote["expires"])
             result=await server.dispatch(req)
@@ -193,7 +247,7 @@ class TierTests(unittest.IsolatedAsyncioTestCase):
         return c
 
     async def test_routing(self):
-        for tier, expected in [(None,[D,P,D]), ("economy",[D,D,D]), ("deep",[P,D,P,D,P])]:
+        for tier, expected in [(None,[P,D,D]), ("economy",[D,D,D]), ("deep",[P,D,P,D,P])]:
             c = self.start(tier)
             await c.task
             self.assertEqual([r["model"] for r in c.meter.ledger],expected)
@@ -205,14 +259,15 @@ class TierTests(unittest.IsolatedAsyncioTestCase):
     async def test_manual_override(self):
         c = self.start(pace="manual",storm=False)
         await c.task
-        self.assertEqual(c.calls,1)
+        # 均衡档首轮为 Pro 与 Flash 并行独立盲答（2 次调用）
+        self.assertEqual(c.calls,2)
         c.command("input",name=D,text="补充",sid=c.sid,version=1)
         await c.task
         self.assertEqual(c.meter.ledger[-1]["model"],D)
         c.command("storm",enabled=True,sid=c.sid,version=1)
         c.command("next",rounds=2,sid=c.sid,version=1)
         await c.task
-        self.assertEqual(c.calls,4)
+        self.assertEqual(c.calls,5)
         self.assertEqual(c.phase,"等你继续")
         c.command("end",sid=c.sid,version=1)
 
