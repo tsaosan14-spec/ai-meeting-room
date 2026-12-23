@@ -25,7 +25,7 @@ class ReleaseTests(unittest.TestCase):
                 )
                 self.assertNotIn(relative, ("local_session.py", "启动本机智囊团.cmd"))
                 self.assertFalse(relative.startswith(".env"))
-            for required in ("LICENSE", "README.md", "index.html", "app.css", "app.js",
+            for required in ("LICENSE", "README.md", "README.en.md", "index.html", "app.css", "app.js",
                              "server.py", "model_client.py", ".github/workflows/checks.yml"):
                 self.assertIn("weizhuo/" + required, names)
 

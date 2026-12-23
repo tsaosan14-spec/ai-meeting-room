@@ -1,12 +1,24 @@
 # Weizhuo · Your AI roundtable
 
-[简体中文](README.md) · **English**　 /　Development · Four participants　 /　[MIT](LICENSE)
+[简体中文](README.md) · **English**　 /　[v1.1.0](CHANGELOG.md)　 /　[MIT](LICENSE)
 
-**Bring a decision you’re stuck on. See where the answers differ, challenge an assumption, and leave with a small next step.**
+**Bring AI models from different providers and local agents to the same table.**
 
-Weizhuo runs a group chat in your browser. You choose who speaks next, add constraints as you go, and make the final call. Click a point in the meeting notes to see who said it and read the original message.
+Invite Codex and Gemini Neon through the official command-line clients on your computer. They join DeepSeek Pro and Flash as peers. Each answers independently in the opening round. You can challenge any answer, ask someone to respond, or add a constraint that changes the discussion.
 
-> This branch supports DeepSeek Pro, Flash, Gemini Neon and Codex. Live meetings require a DeepSeek API key. For a free walkthrough, use the [stable version](https://github.com/tsaosan14-spec/ai-meeting-room/tree/main).
+## Who can join?
+
+| Participant | Connection | Availability |
+| --- | --- | --- |
+| DeepSeek Pro and Flash | DeepSeek API | Available in v1.1 |
+| Gemini Neon | Local Antigravity CLI | Available in the three- and four-person rooms |
+| OpenAI Codex | Local Codex CLI | Available in the four-person room |
+| WorkBuddy | Client integration | Planned |
+| DeepSeek Harness | Client integration | Planned |
+
+**Start with DeepSeek.** Every live meeting requires a DeepSeek API key. On Windows x64, you can add Neon using your Google AI Pro account, then add Codex using your ChatGPT login. See [setup and costs](#setup).
+
+> The clients run locally and contact their providers. Meetings can use subscription allowances or credits. The cash budget shown in Weizhuo covers DeepSeek only. For a scripted offline walkthrough, use [v1.0.0](https://github.com/tsaosan14-spec/ai-meeting-room/tree/v1.0.0).
 
 ## What would you ask?
 
@@ -20,7 +32,7 @@ That second question gives you something concrete to compare. Look for an overlo
 
 ## Run it locally
 
-1. [Download this branch as a ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/heads/ui/immersive-room.zip) and extract it. Open a terminal in the folder containing `server.py`.
+1. [Download v1.1.0 as a ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/tags/v1.1.0.zip) and extract it. Open a terminal in the folder containing `server.py`.
 2. Use **Python 3.11 or 3.12**. The web app uses the standard library. Set `DEEPSEEK_API_KEY` in the environment of the process that starts the server. The public server does not load a .env file.
 3. Run the command below. On Windows, you can also double-click `启动智囊团.cmd` if Python and any required environment variables are available to the launcher.
 
@@ -49,6 +61,8 @@ The interface is in Chinese. These are the labels you’ll see.
 | 深度 · Deep | Pro and Flash answer independently, with more room for follow-up. |
 | Three participants | Adds Gemini Neon via Antigravity to Pro and Flash. |
 | Four participants | Adds Codex via ChatGPT to the three-person room. |
+
+<a id="setup"></a>
 
 <details>
 <summary>Set up Neon and Codex on Windows x64</summary>

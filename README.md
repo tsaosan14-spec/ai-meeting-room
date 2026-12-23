@@ -1,12 +1,24 @@
-# 围桌 · 个人 AI 智囊团
+# 围桌 Weizhuo · 个人 AI 智囊团
 
-**简体中文** · [English](README.en.md)　 /　开发版 · 支持四人会议　 /　[MIT 开源](LICENSE)
+**简体中文** · [English](README.en.md)　 /　[v1.1.0](CHANGELOG.md)　 /　[MIT 开源](LICENSE)
 
-**有个拿不准的决定？把它放到桌上，听听不同意见，再决定下一步怎么走。**
+**让不同厂商的 AI 模型和本地 Agent 坐到同一张桌上，共同思考你的问题。**
 
-围桌是一个在本机浏览器里运行的 AI 群聊工具。你可以先旁听，发现大家忽略了条件就插话，想追问谁就点名。会议秘书会整理重点，点一下就能回到发言人的原话。最后拍板的人是你。
+你可以通过电脑上安装的官方命令行客户端，邀请 Codex 和 Gemini Neon 加入 DeepSeek Pro、Flash 的讨论。首轮大家各自作答，提交前看不到彼此的答案。看到分歧，你可以点名追问、补充条件，也可以让他们互相质疑。最后由你做决定。
 
-> 开发版支持 DeepSeek Pro、Flash、Gemini Neon 和 Codex 同桌讨论。正式开会需要 DeepSeek API 密钥。想先免费体验流程，可以下载[稳定版](https://github.com/tsaosan14-spec/ai-meeting-room/tree/main)。
+## 谁能来开会？
+
+| 参会成员 | 接入方式 | 当前状态 |
+| --- | --- | --- |
+| DeepSeek Pro 和 Flash | DeepSeek API | 已支持 |
+| Gemini Neon | 本机 Antigravity CLI | 已支持三人组、四人组 |
+| OpenAI Codex | 本机 Codex CLI | 已支持四人组 |
+| WorkBuddy | 客户端接入 | 计划中 |
+| DeepSeek Harness | 客户端接入 | 计划中 |
+
+**只用 DeepSeek 就能开始。** 所有正式会议都需要 DeepSeek API 密钥。在 Windows x64 上，你可以用 Google AI Pro 账号邀请 Neon，再用 ChatGPT 登录邀请 Codex。[查看接入步骤和费用](#setup)
+
+> 客户端在本机运行，回答问题仍会联网，可能消耗套餐额度或积分。围桌显示的人民币预算只覆盖 DeepSeek。想先用预写案例离线演练，可以下载 [v1.0.0](https://github.com/tsaosan14-spec/ai-meeting-room/tree/v1.0.0)。
 
 ## 一场讨论可以这样开始
 
@@ -20,7 +32,7 @@
 
 ## 在自己的电脑上打开
 
-1. [下载开发版 ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/heads/ui/immersive-room.zip)，解压后进入包含 `server.py` 的文件夹。
+1. [下载 v1.1.0 ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/tags/v1.1.0.zip)，解压后进入包含 `server.py` 的文件夹。
 2. 准备 **Python 3.11 或 3.12**。网页服务只用 Python 标准库，无需安装额外依赖。启动前，给运行服务的进程设置环境变量 `DEEPSEEK_API_KEY`。公开版不会自动读取 .env 文件。
 3. 在这个文件夹里打开终端，运行下面的命令。Windows 用户也可以双击 `启动智囊团.cmd`，请确保启动器能找到 Python 和所需的环境变量。
 
@@ -47,6 +59,8 @@ python -B -X utf8 server.py
 | 深度 | Pro 和 Flash 先独立作答，再用更多轮次互相追问。 |
 | 三人组 | Pro、Flash 加上通过 Antigravity 参会的 Gemini Neon。 |
 | 四人组 | 三人组再加一位通过 ChatGPT 登录的 Codex。 |
+
+<a id="setup"></a>
 
 <details>
 <summary>展开查看 Windows x64 上的 Neon 和 Codex 配置</summary>
