@@ -7,7 +7,7 @@ import webbrowser
 
 
 def ready():
-    c=http.client.HTTPConnection("127.0.0.1",18772,timeout=2)
+    c=http.client.HTTPConnection("127.0.0.1",18774,timeout=2)
     try:
         c.request("GET","/")
         r=c.getresponse()
@@ -27,6 +27,6 @@ if not ready():
         if ready() or p.poll() is not None:
             break
 if not ready():
-    raise SystemExit("启动失败，请检查 18772 端口")
+    raise SystemExit("启动失败，请检查 18774 端口")
 if "--serve" not in sys.argv:
-    webbrowser.open("http://127.0.0.1:18772/")
+    webbrowser.open("http://127.0.0.1:18774/")

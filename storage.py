@@ -45,7 +45,10 @@ def load_progress(folder):
         raise ValueError("进度格式错误")
     if (folder / (data["sid"] + ".md")).exists():
         return None
-    if not 0 <= data["calls"] <= data["limit"] <= 36 or not 0 <= data["seconds"] <= 900:
+    seconds = data["seconds"]
+    if not 0 <= data["calls"] <= data["limit"] <= 36 or (
+        seconds is not None and (type(seconds) is not int or not 0 <= seconds <= 900)
+    ):
         raise ValueError("进度超出限制")
     budget = data["budget"]
     if budget is not None:

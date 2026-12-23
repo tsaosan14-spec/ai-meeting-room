@@ -1,6 +1,6 @@
 # 参与开发
 
-使用 Python 3.11 或 3.12。离线演练不需要第三方依赖。提交前在本目录运行以下检查。
+使用 Python 3.11 或 3.12。离线测试不需要第三方依赖。提交前在本目录运行以下检查。
 
 ```sh
 python -B -X utf8 -m unittest discover -v
@@ -17,7 +17,7 @@ python -B -X utf8 benchmark.py
 
 ## 发布检查
 
-1. 在上述检查全部通过后，解压 weizhuo-v1.0.0-*.zip 到新目录。只使用解压后的 weizhuo 目录作为公开仓库根目录。确保包含 .github、.gitignore、.gitattributes 和 LICENSE。
+1. 在上述检查全部通过后，解压 weizhuo-v1.1.0-*.zip 到新目录。只使用解压后的 weizhuo 目录作为公开仓库根目录。确保包含 .github、.gitignore、.gitattributes 和 LICENSE。
 2. 人工检查文件列表、历史和待提交差异，确认没有本地启动配置、私人素材、报告、密钥或日志。自动扫描只能识别部分格式。
 3. 在解压目录重复离线检查，核对两份包的 SHA-256 完全一致。Windows 使用 Get-FileHash，Linux 使用 sha256sum。使用 Python 3.11 或 3.12 运行服务，验收独立提交、暂停、点名、复评及导出。
 4. 获得发布授权后再推送。等待 Windows 与 Linux 的检查通过，核对版本说明后创建同名版本标签和发布页，附源码包与完整校验值。不要在流水线中配置真实模型凭据。

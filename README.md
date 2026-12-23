@@ -1,12 +1,24 @@
-# 围桌 · 个人 AI 智囊团
+# 围桌 Weizhuo · 个人 AI 智囊团
 
-**简体中文** · [English](README.en.md)　 /　稳定版 · v1.0.0　 /　[MIT 开源](LICENSE)
+**简体中文** · [English](README.en.md)　 /　[v1.1.0](CHANGELOG.md)　 /　[MIT 开源](LICENSE)
 
-**有个拿不准的决定？把它放到桌上，听听不同意见，再决定下一步怎么走。**
+**让不同厂商的 AI 模型和本地 Agent 坐到同一张桌上，共同思考你的问题。**
 
-围桌是一个在本机浏览器里运行的 AI 群聊工具。你可以先旁听，发现大家忽略了条件就插话，想追问谁就点名。会议秘书会整理重点，点一下就能回到发言人的原话。最后拍板的人是你。
+你可以通过电脑上安装的官方命令行客户端，邀请 Codex 和 Gemini Neon 加入 DeepSeek Pro、Flash 的讨论。首轮大家各自作答，提交前看不到彼此的答案。看到分歧，你可以点名追问、补充条件，也可以让他们互相质疑。最后由你做决定。
 
-> 第一次来？稳定版可以免费演练，无需账号或密钥。想用 Codex、Gemini Neon 或四人会议，请看[开发版](https://github.com/tsaosan14-spec/ai-meeting-room/tree/ui/immersive-room)。
+## 谁能来开会？
+
+| 参会成员 | 接入方式 | 当前状态 |
+| --- | --- | --- |
+| DeepSeek Pro 和 Flash | DeepSeek API | 已支持 |
+| Gemini Neon | 本机 Antigravity CLI | 已支持三人组、四人组 |
+| OpenAI Codex | 本机 Codex CLI | 已支持四人组 |
+| WorkBuddy | 客户端接入 | 计划中 |
+| DeepSeek Harness | 客户端接入 | 计划中 |
+
+**只用 DeepSeek 就能开始。** 所有正式会议都需要 DeepSeek API 密钥。在 Windows x64 上，你可以用 Google AI Pro 账号邀请 Neon，再用 ChatGPT 登录邀请 Codex。[查看接入步骤和费用](#setup)
+
+> 客户端在本机运行，回答问题仍会联网，可能消耗套餐额度或积分。围桌显示的人民币预算只覆盖 DeepSeek。想先用预写案例离线演练，可以下载 [v1.0.0](https://github.com/tsaosan14-spec/ai-meeting-room/tree/v1.0.0)。
 
 ## 一场讨论可以这样开始
 
@@ -20,43 +32,59 @@
 
 ## 在自己的电脑上打开
 
-1. [下载稳定版 ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/heads/main.zip)，解压后进入包含 `server.py` 的文件夹。
-2. 准备 **Python 3.11 或 3.12**。网页服务只用 Python 标准库，无需安装额外依赖。离线演练不需要密钥。
+1. [下载 v1.1.0 ZIP](https://github.com/tsaosan14-spec/ai-meeting-room/archive/refs/tags/v1.1.0.zip)，解压后进入包含 `server.py` 的文件夹。
+2. 准备 **Python 3.11 或 3.12**。网页服务只用 Python 标准库，无需安装额外依赖。启动前，给运行服务的进程设置环境变量 `DEEPSEEK_API_KEY`。公开版不会自动读取 .env 文件。
 3. 在这个文件夹里打开终端，运行下面的命令。Windows 用户也可以双击 `启动智囊团.cmd`，请确保启动器能找到 Python 和所需的环境变量。
 
 ~~~sh
 python -B -X utf8 server.py
 ~~~
 
-打开 [http://127.0.0.1:18772/](http://127.0.0.1:18772/)。使用期间保持终端开启。用完先结束会议，再回到终端按 **Ctrl+C** 停止服务。
+打开 [http://127.0.0.1:18774/](http://127.0.0.1:18774/)。使用期间保持终端开启。用完先结束会议，再回到终端按 **Ctrl+C** 停止服务。
 
 ## 第一次开会
 
-1. 点「新议题」，保留自带的「跨平台收藏夹值得做吗？」。
-2. 选「离线演练」，点「开始离线演练」。这个案例使用预写发言，换成其他问题只会演示通用提问流程，不会调用真实模型。
-3. 想让 AI 回答自己的问题，在启动服务前设置环境变量 `DEEPSEEK_API_KEY`，重启后选择 DeepSeek。跨厂组合还需设置 `GEMINI_API_KEY`。正式调用前请先核对报价。
+1. 点「新议题」，写下你的问题、已经知道的事实和不能妥协的条件。
+2. 推荐先选「DeepSeek → 均衡」。Pro 和 Flash 会各自回答，首轮提交前互相看不到答案。
+3. 点「预估并确认」，核对参会成员、预计费用和调用次数，再决定是否开始。
 4. 看到「等你继续」时，可以插话、点名或再开几轮。想让大家挑战假设、组合新方案，就打开「头脑风暴」。
-5. 打开会议秘书，点击重点查看原话。结束会议时可以写下自己的决定，Markdown 报告会保存在本机 `reports/` 目录。
+5. 打开会议秘书，点击重点查看原话。点击头像，还能按时间查看这位成员说过什么。结束会议时可以写下自己的决定，Markdown 报告会保存在本机 `reports/` 目录。
 
 ## 怎么选参会成员？
 
 | 组合 | 讨论方式 |
 | --- | --- |
 | 节省 | Flash 独自提方案、找问题、再修改。 |
-| 均衡 | Flash 先提方案，Pro 看完后挑问题，最后由 Flash 修改。 |
+| 均衡 | Pro 和 Flash 先各自作答，再由 Flash 在隐藏发言人姓名的情况下复核观点。 |
 | 深度 | Pro 和 Flash 先独立作答，再用更多轮次互相追问。 |
-| 跨厂组合 | Gemini 和 DeepSeek Flash 分别通过各自的 API 参会。 |
+| 三人组 | Pro、Flash 加上通过 Antigravity 参会的 Gemini Neon。 |
+| 四人组 | 三人组再加一位通过 ChatGPT 登录的 Codex。 |
 
-想比较两个模型各自的第一反应，选深度档。均衡档里的 Pro 会先看到 Flash 的方案。
+<a id="setup"></a>
+
+<details>
+<summary>展开查看 Windows x64 上的 Neon 和 Codex 配置</summary>
+
+**Gemini Neon**　使用 [Google 官方 Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli)，将对应版本放在 `reports/antigravity/1.6.1/agy.exe`。用个人 Google 账号登录，确认拥有 AI Pro 套餐，将默认模型设为 Gemini Neon High。在项目目录执行一次下面的命令，绑定当前账号。
+
+~~~sh
+python -B -X utf8 -c "import antigravity_client as a; a.pin_account()"
+~~~
+
+围桌在本地保存加盐后的账号摘要，校验 CLI 文件，并禁用额外 Google 积分。即使 Neon 未能回答，已经发出的 DeepSeek 请求仍可能计费。
+
+**Codex**　当前适配 Windows 用户目录下官方 npm 版 Codex CLI 0.178.0。使用 ChatGPT 登录后，在「成员中心 → 检查登录」核对。每次发言会开启独立临时会话。围桌无法查询你的积分余额。[套餐用尽后可能自动消耗已有积分](https://help.openai.com/en/articles/12642688)。请在确认没有可用额外积分、且已关闭自动充值后再选四人组。
+
+</details>
 
 ## 费用和隐私
 
 - **本机保存**　报告和恢复进度以明文保存在 `reports/`。请勿把服务暴露到公网，也不要把密钥放进议题或材料。
 - **正式讨论会联网**　参会服务商会收到问题、相关材料、插话和需要共享的讨论内容。开启检索还会发送搜索词。暂停会阻止新请求，已经发出的请求仍可能完成并计费。
-- **预算怎么扣**　每场的应用内估算上限为 1 元。稳定版按每次调用的最高估算预留，本场不会释放差额。如果剩余预算不足以发出下一次请求，会议会提前结束。实际费用以服务商账单为准。
+- **预算怎么扣**　每场的应用内估算上限为 1 元。模型成功回复并提供完整用量后，围桌会释放多余预留。失败或用量不明时保留原额。Google 和 ChatGPT 的用量另计。如果剩余预算不足以发出下一次请求，会议会提前结束。实际费用以服务商账单为准。
 
 ## 多个 AI 一起讨论，真的更好吗？
 
 你可以先把同一道题交给一个强模型，再看看围桌有没有发现一个你漏掉的条件、改变你下一步的行动，以及多花了多少阅读时间。运行 `python benchmark.py` 可以预览项目自带的对照实验，默认不会发送请求。
 
-[示例](EXAMPLE.md) · [详细使用与测试指南](https://github.com/tsaosan14-spec/ai-meeting-room/blob/20ac00248a83c53de2db04d8c63d691a75e9308e/README.md) · [安全说明](SECURITY.md) · [参与开发](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+[示例](EXAMPLE.md) · [详细使用与测试指南](https://github.com/tsaosan14-spec/ai-meeting-room/blob/a7df739218f479f3b49d96cb827d470467c47253/README.md) · [安全说明](SECURITY.md) · [参与开发](CONTRIBUTING.md) · [MIT 许可证](LICENSE)

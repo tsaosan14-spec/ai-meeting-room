@@ -101,7 +101,7 @@ class ManualTests(unittest.IsolatedAsyncioTestCase):
                 return None
             return reply
         self.room = Council({n:member(n) for n in ["甲","乙"]}, wait=.001)
-        self.room.command("start", text="测试", pace=pace, limit=limit)
+        self.room.command("start", text="测试", pace=pace, limit=limit, seconds=180)
         await self.room.task
         return self.room
 
